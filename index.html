@@ -45,6 +45,11 @@ section{border:0}
 button,.btn{border-radius:99px;font-weight:500;background:#08090a99}.hot{background:var(--hot);color:#08090a}
 .card{border-top:1px solid var(--hot);background:#08090ad9}
 .grid>div{background:#08090ae0}
+body::after{content:"";position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 55%,#000a)}
+.dock{position:fixed;z-index:8;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.dock button{width:68px;height:68px;justify-content:center;border-radius:50%;background:#08090ae6;border-color:#c9a96e88;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:13px;letter-spacing:.08em}
+.dock button:active{transform:scale(.93);background:#c9a96e;color:#08090a}
+footer{padding-bottom:110px}
 </style></head><body>
 <canvas id="bg" aria-label="Kota dan mobil 3D"></canvas><canvas id="pal"></canvas>
 <header class="v"><strong>REVUELTO</strong><button id="mute" aria-label="Matikan suara"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>Suara</span></button></header>
@@ -52,7 +57,7 @@ button,.btn{border-radius:99px;font-weight:500;background:#08090a99}.hot{backgro
 <section>
 <h1 class="v">V12.<br>Tiga motor.<br>Satu Revuelto.</h1>
 <p class="v">Geser mobil untuk memutarnya, cubit untuk memperbesar, lalu gulir untuk menyusuri kota.</p>
-<div class="row v"><button class="hot" data-rev><svg viewBox="0 0 24 24"><path d="m6 4 14 8-14 8z"/></svg>Injak gas</button><button data-zoom="-2" aria-label="Perbesar">+</button><button data-zoom="2" aria-label="Perkecil">&minus;</button></div>
+<div class="row v"><button data-zoom="-2" aria-label="Perbesar">+</button><button data-zoom="2" aria-label="Perkecil">&minus;</button></div>
 </section>
 <section>
 <h2 class="v">Hibrida yang dibuat untuk berteriak</h2>
@@ -94,6 +99,7 @@ button,.btn{border-radius:99px;font-weight:500;background:#08090a99}.hot{backgro
 <div class="row v"><a class="btn hot" data-rev href="https://www.lamborghini.com/models/revuelto" target="_blank" rel="noopener">Buka situs resmi<svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
 </section>
 </main>
+<div class="dock"><button id="brake" aria-label="Tahan untuk mengerem">Rem</button><button data-rev aria-label="Injak gas">Gas</button></div>
 <footer style="z-index:3">Situs penggemar, tidak berafiliasi dengan Automobili Lamborghini. Data dapat berbeda menurut pasar. Visual 3D bersifat ilustratif.</footer>
 
 <script>
@@ -159,8 +165,8 @@ const ag=new T.TorusGeometry(7.5,.025,4,64,M.PI);for(let i=0;i<8;i++)add(mesh(ag
 const bm=mat(0x0c0d10,{envMapIntensity:.2}),lm=glow(0x8a7a58);for(let i=0;i<(low?20:40);i++){const side=i%2?1:-1,h=3+M.random()*9,x=side*(16+M.random()*10),z=M.random()*120-60;add(mesh(box,bm,x,h/2,z,2,h,2),.4);add(mesh(box,lm,x-side*1.02,h*.7,z,.02,.05,.9),.4)}
 // Ambient: garis kecepatan, asap, cincin, drone
 const streak=[];for(let i=0;i<(low?14:36);i++)streak.push(add(mesh(box,glow(i%4?0xe8e5dd:0xc9a96e),(M.random()-.5)*16,.3+M.random()*5,M.random()*120-60,.015,.015,1+M.random()*3),3.5));
-const smoke=[],sg=new T.IcosahedronGeometry(1,1);for(let i=0;i<(low?10:22);i++){const s=mesh(sg,new T.MeshBasicMaterial({color:0x9a988f,transparent:true,opacity:0,depthWrite:false}),0,0,0);s.userData.t=i/(low?10:22);smoke.push(s)}
-function soft(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,8,64,64,64);g.addColorStop(0,'#000d');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,128,128);return new T.CanvasTexture(c)}
+const smoke=[],puff=soft('#ccc');for(let i=0;i<(low?10:22);i++){const s=new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,opacity:0,depthWrite:false}));A.s.add(s);s.userData.t=i/(low?10:22);smoke.push(s)}
+function soft(k='#000'){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,8,64,64,64);g.addColorStop(0,k+'d');g.addColorStop(1,k+'0');x.fillStyle=g;x.fillRect(0,0,128,128);return new T.CanvasTexture(c)}
 const car=new T.Group();A.s.add(car);const pal=new T.Group();B.s.add(pal);
 const shadow=mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({map:soft(),transparent:true,depthWrite:false}),0,.04,0,2.3,3.6,1);shadow.rotation.x=-M.PI/2;
 new GLTFLoader().load('car.glb',g=>{
@@ -175,9 +181,18 @@ new GLTFLoader().load('car.glb',g=>{
  m.traverse(o=>{if(/Taillight/i.test(o.name))tail.expandByObject(o)});
  const wrap=new T.Group();m.position.set(-c.x,-b.min.y,-c.z);wrap.add(m);
  if(!tail.isEmpty()&&tail.getCenter(new T.Vector3()).z<c.z)wrap.rotation.y=M.PI; // ekor menghadap +z
- wrap.scale.setScalar(5/M.max(s.x,s.z));car.add(wrap);pal.add(wrap.clone());const mirror=wrap.clone();mirror.scale.y*=-1;car.add(mirror);car.userData.in=1;
+ wrap.scale.setScalar(5/M.max(s.x,s.z));wrap.updateMatrixWorld(true);
+ const parts=[];wrap.traverse(o=>{if(o.isMesh&&/Wheel_(FL|FR|BL|BR)_(Rim|Brake_rotor|Tire|Logo)/.test(o.name))parts.push(o);if(o.isMesh&&/Taillight/.test(o.material.name))tailMat=o.material});
+ for(const id of['FL','FR','BL','BR']){const set=parts.filter(o=>o.name.includes('Wheel_'+id+'_')),tire=set.find(o=>o.name.includes('Tire'));if(!tire)continue;
+  const pv=new T.Group();pv.name='axle';pv.position.copy(wrap.worldToLocal(new T.Box3().setFromObject(tire).getCenter(new T.Vector3())));wrap.add(pv);wrap.updateMatrixWorld(true);set.forEach(o=>pv.attach(o))}
+ roll=wrap.rotation.y?1:-1;car.add(wrap);pal.add(wrap.clone());const mirror=wrap.clone();mirror.scale.y*=-1;car.add(mirror);car.userData.in=1;
+ for(const root of[car,pal])root.traverse(o=>{if(o.name==='axle')axles.push(o)});
 },undefined,()=>{document.querySelector('h1+p').textContent='Model 3D gagal dimuat. Jalankan lewat server lokal atau Vercel, lalu muat ulang.'});
 
+let braking=false,spd=1,tailMat,roll=-1;const axles=[],bk=document.getElementById('brake');
+const press=v=>e=>{e.preventDefault();braking=v;if(v){audio();boost=0;if(playing){playing.stop();playing=null}}};
+bk.addEventListener('pointerdown',press(true));['pointerup','pointercancel','pointerleave'].forEach(n=>bk.addEventListener(n,press(false)));
+bk.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')press(true)(e)});bk.addEventListener('keyup',press(false));bk.oncontextmenu=e=>e.preventDefault();
 let yaw=2.5,pitch=.18,dist=11,ty=2.5,tp=.18,td=11,boost=0,px=0,py=0,sy=0,spin=0;
 const pts=new Map();let pinch=0;
 const near=e=>M.hypot(e.clientX-pal.position.x,e.clientY-(innerHeight-pal.position.y))<80;
@@ -197,9 +212,14 @@ A.r.setAnimationLoop(()=>{
  const raw=clock.getDelta(),dt=M.min(raw,.05);time+=dt;
  const k=1-M.exp(-6*dt),max=document.documentElement.scrollHeight-innerHeight,prev=sy;sy+=(scrollY-sy)*k;
  const p=max>0?sy/max:0;boost*=M.exp(-1.5*dt);
- const v=calm?0:dt*(5+boost*30)+M.abs(sy-prev)*.02;
+  spd+=((braking?0:1+boost*3)-spd)*(1-M.exp(-(braking?4:2)*dt));
+ const v=calm?0:dt*5*spd*(1+boost*2)+M.abs(sy-prev)*.02;
+ for(const w of axles)w.rotation.x+=roll*(calm?0:dt*5*spd+M.abs(sy-prev)*.01);
+ if(tailMat){tailMat.emissive.set(0xff1500);tailMat.emissiveIntensity=braking?4:.4}
+ car.rotation.x+=((braking&&spd>.08?-.025:0)-car.rotation.x)*k;
+ if(braking&&spd>.08)whoosh(spd*16);
  for(const[o,s]of moving){o.position.z+=v*s;if(o.position.z>60)o.position.z-=120}
- smoke.forEach((s,i)=>{const t=(s.userData.t+time*(.35+boost))%1;s.position.set((i%2?.8:-.8)+M.sin(i)*t,.3+t,2.5+t*5);s.scale.setScalar(.1+t*.8);s.material.opacity=(1-t)*boost*.18*(car.userData.in||0)});
+ smoke.forEach((s,i)=>{const t=(s.userData.t+time*(.35+boost))%1;s.position.set((i%2?.8:-.8)+M.sin(i)*t,.3+t,2.5+t*5);s.scale.setScalar(.4+t*2.4);s.material.opacity=(1-t)*boost*.18*(car.userData.in||0)});
  yaw+=(ty-yaw)*k;pitch+=(tp-pitch)*k;dist+=(td-dist)*k;
  if(car.userData.in){car.position.z+=((boost*-1.5)-car.position.z)*k;car.position.y=M.sin(time*14)*.006}
  const a=yaw+p*M.PI*2+(calm?0:M.sin(time*.3)*.08)+px*.1,d=dist*(innerWidth<innerHeight?1.15:1);
