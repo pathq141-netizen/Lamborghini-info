@@ -27,7 +27,7 @@ button:hover,.btn:hover{border-color:var(--hot);transform:translateY(-2px)}
 :focus-visible{outline:2px solid var(--hot);outline-offset:3px}
 .hot{background:var(--hot);color:var(--ink);border-color:var(--hot)}
 .row{display:flex;flex-wrap:wrap;gap:10px}
-header{position:fixed;z-index:8;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 6vw 12px}
+header{position:fixed;z-index:8;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 6vw 12px;background:#101210f2}
 header strong{font-stretch:125%}
 .v{opacity:0;transform:translateY(34px) scale(.98);transition:opacity .9s,transform 1.1s cubic-bezier(.16,1,.3,1)}
 .v.on{opacity:1;transform:none}
@@ -99,9 +99,14 @@ function audio(){
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;s.loop=true;f.type='bandpass';g.gain.value=0;s.connect(f).connect(g).connect(out);s.start();wind={f,g};
 }
 function whoosh(v){if(!wind)return;const t=ac.currentTime;wind.g.gain.cancelScheduledValues(t);wind.g.gain.setTargetAtTime(Math.min(v/90,.35),t,.05);wind.g.gain.setTargetAtTime(0,t+.1,.2);wind.f.frequency.setTargetAtTime(300+v*25,t,.08)}
-let lastRev=0;
-function rev(){
- audio();const t=ac.currentTime;if(t-lastRev<1)return;lastRev=t;
+// Rekaman asli: taruh rev.mp3 di samping index.html. Tanpa file itu, pakai suara sintetis.
+const clip=fetch('rev.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+let decoded,playing,lastRev=0;
+async function rev(){
+ audio();if(performance.now()-lastRev<1000)return;lastRev=performance.now();
+ decoded??=clip.then(b=>b&&new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).catch(()=>null);
+ const real=await decoded,t=ac.currentTime;
+ if(real){if(playing)playing.stop();playing=ac.createBufferSource();playing.buffer=real;playing.connect(out);playing.start();return}
  const f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.Q.value=4;
  f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(2800,t+.9);f.frequency.exponentialRampToValueAtTime(350,t+1.8);
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.3,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+1.9);f.connect(g).connect(out);
